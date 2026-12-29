@@ -1,0 +1,6 @@
+fn f() {
+  let a = 1;
+  print("before");
+  let a = 2;
+}
+f();

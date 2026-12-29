@@ -12,5 +12,6 @@ export { Source } from "./source.js";
 export type { Position, Span } from "./source.js";
 export { KEYWORDS } from "./token.js";
 export type { Keyword, Punctuator, Token, TokenKind } from "./token.js";
-export { Closure, NativeFunction, isTruthy, show, typeName } from "./value.js";
+export { Closure, NativeFunction, VmClosure, isTruthy, show, typeName } from "./value.js";
 export type { Value } from "./value.js";
+export { UNINITIALIZED, Upvalue, VM, execute } from "./vm.js";

@@ -1,0 +1,8 @@
+// `later` is declared in the same block as `early`, but calling `early`
+// before that declaration has run finds nothing.
+fn f() {
+  fn early() { return later; }
+  print(early());
+  let later = 1;
+}
+f();

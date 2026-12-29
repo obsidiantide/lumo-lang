@@ -32,8 +32,9 @@ print(fib(20));
 6765
 ```
 
-Status: the lexer, parser and the tree-walking interpreter work, so programs
-like the one above run today. The bytecode VM, the standard library and the
+Status: the lexer, parser, the tree-walking interpreter and the bytecode
+compiler and VM work, so programs like the one above run today on both
+engines, with identical output and errors. The standard library and the
 playground come next, in the order listed in [ROADMAP.md](ROADMAP.md). Where
 this README describes something that is not there yet, it says so.
 
@@ -174,7 +175,8 @@ The full grammar is in [docs/grammar.md](docs/grammar.md).
 ## How it works
 
 ```text
-source text --tokenize--> tokens --parse--> AST --interpret--> output
+source --tokenize--> tokens --parse--> AST --interpret-----------------> output
+                                         \--compile--> bytecode --VM--> output
 ```
 
 - `Source` keeps the text and a table of line starts. Everything downstream
@@ -189,13 +191,29 @@ source text --tokenize--> tokens --parse--> AST --interpret--> output
 - The interpreter walks the AST. Scopes are a chain of maps, closures hold a
   reference to the scope they were created in, and `return` unwinds with a
   thrown signal object.
+- The compiler turns each function into a flat array of numbers (opcode,
+  then operands) plus a constant table and a span for every instruction that
+  can fail. Variables inside functions and blocks become stack slots; a
+  variable that a nested function uses becomes an upvalue, which points at
+  the slot while its scope is alive and takes the value over when the scope
+  ends, so every closure over it keeps sharing one variable.
+- The VM runs one loop over that code with an explicit stack of call frames,
+  so Lumo recursion does not use the host's stack. The call depth limit is
+  the same as the interpreter's, to keep the two engines in step.
 
 ## Design decisions
 
 - **The interpreter is the reference, not the product.** It is written to be
-  obviously correct, not fast. The bytecode VM will have to produce the same
-  output on every program in `tests/programs/`, which is how its correctness
-  gets checked.
+  obviously correct, not fast. The bytecode VM has to produce the same output
+  and the same errors on every program in `tests/programs/` and on 1500
+  generated programs, which is how its correctness gets checked.
+- **The VM copies the interpreter's semantics, including its timing.**
+  Top-level names stay globals looked up by name at run time, so a function
+  may call one declared after it. Each block reserves its slots on entry and
+  leaves them uninitialized until the `let` runs, which keeps local mutual
+  recursion working. Errors the interpreter finds while running, such as a
+  redeclaration, compile to a `FAIL` instruction at the same place instead of
+  rejecting the whole program up front.
 - **Mandatory braces, optional parentheses.** `if x { ... }` cannot dangle an
   `else`, and the parser needs no special case for it.
 - **No implicit globals, no implicit conversions.** Assigning an undeclared
@@ -214,6 +232,10 @@ source text --tokenize--> tokens --parse--> AST --interpret--> output
   library), no `break`/`continue`, no modules.
 - The interpreter is slow: every variable access walks the scope chain by
   name.
+- One known difference between the engines: a nested function that reads a
+  name its enclosing block declares later, called before that declaration,
+  fails with "undefined variable" in the VM. The interpreter would find an
+  outer variable of the same name, if there is one.
 
 ## Project layout
 
@@ -228,9 +250,11 @@ src/value.ts        runtime values: closures, native functions, printing
 src/interpreter.ts  tree-walking interpreter, the reference implementation
 src/bytecode.ts     opcodes, compiled functions and the disassembler
 src/compiler.ts     AST -> bytecode, resolving names to slots, upvalues or globals
+src/vm.ts           the stack VM that runs the bytecode
 src/cli.ts          the `lumo` command; src/bin.ts is its entry point
 docs/grammar.md     the grammar in EBNF
-tests/programs/     golden programs: NAME.lumo and its expected NAME.out
+tests/programs/     golden programs: NAME.lumo and its expected NAME.out,
+                    checked on both engines
 tests/              Vitest suites
 ```
 

@@ -1,0 +1,2 @@
+start
+error-overflow.lumo:2:10: runtime error: stack overflow (more than 200 nested calls)

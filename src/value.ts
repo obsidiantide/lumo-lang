@@ -1,5 +1,7 @@
 import type { FunctionExpr } from "./ast.js";
+import type { FunctionProto } from "./bytecode.js";
 import type { Environment } from "./interpreter.js";
+import type { Upvalue } from "./vm.js";
 
 /** A function written in Lumo, together with the scope it closed over. */
 export class Closure {
@@ -20,6 +22,25 @@ export class Closure {
   }
 }
 
+/** A compiled function, together with the variables it captured, as the VM builds it. */
+export class VmClosure {
+  readonly proto: FunctionProto;
+  readonly upvalues: readonly Upvalue[];
+
+  constructor(proto: FunctionProto, upvalues: readonly Upvalue[]) {
+    this.proto = proto;
+    this.upvalues = upvalues;
+  }
+
+  get name(): string | null {
+    return this.proto.name;
+  }
+
+  get arity(): number {
+    return this.proto.arity;
+  }
+}
+
 /** A function implemented in TypeScript. */
 export class NativeFunction {
   readonly name: string;
@@ -35,11 +56,13 @@ export class NativeFunction {
 }
 
 /** `nil` is represented by `null`. */
-export type Value = number | string | boolean | null | Closure | NativeFunction;
+export type Value = number | string | boolean | null | Closure | VmClosure | NativeFunction;
 
 export function typeName(value: Value): string {
   if (value === null) return "nil";
-  if (value instanceof Closure || value instanceof NativeFunction) return "function";
+  if (value instanceof Closure || value instanceof VmClosure || value instanceof NativeFunction) {
+    return "function";
+  }
   return typeof value as "number" | "string" | "boolean";
 }
 
@@ -51,7 +74,7 @@ export function isTruthy(value: Value): boolean {
 /** The text `print` writes for a value. */
 export function show(value: Value): string {
   if (value === null) return "nil";
-  if (value instanceof Closure) return value.name === null ? "<fn>" : `<fn ${value.name}>`;
+  if (value instanceof Closure || value instanceof VmClosure) return value.name === null ? "<fn>" : `<fn ${value.name}>`;
   if (value instanceof NativeFunction) return `<native fn ${value.name}>`;
   return String(value);
 }

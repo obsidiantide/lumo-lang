@@ -240,7 +240,7 @@ export class Interpreter {
   }
 }
 
-function checkArity(name: string | null, arity: number | null, got: number, span: Span): void {
+export function checkArity(name: string | null, arity: number | null, got: number, span: Span): void {
   if (arity === null || arity === got) return;
   const what = name === null ? "function" : `'${name}'`;
   const noun = arity === 1 ? "argument" : "arguments";

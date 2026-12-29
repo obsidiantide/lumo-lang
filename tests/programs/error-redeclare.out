@@ -1,0 +1,2 @@
+before
+error-redeclare.lumo:4:7: runtime error: 'a' is already declared in this scope
