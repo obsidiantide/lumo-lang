@@ -1,0 +1,16 @@
+print(nil || "default", 0 || "unused", false && boom(), 1 && 2);
+print(!nil, !0, !"", !false);
+print(1 == 1, 1 == "1", "a" != "b", nil == false, nil == nil);
+
+let calls = 0;
+fn tick() {
+  calls = calls + 1;
+  return true;
+}
+let r = false && tick();
+r = true || tick();
+print(calls);
+
+if 0 { print("0 is truthy"); }
+if "" { print("empty string is truthy"); }
+if nil { print("unreachable"); } else { print("nil is falsy"); }

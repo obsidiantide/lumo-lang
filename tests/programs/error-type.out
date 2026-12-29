@@ -1,0 +1,2 @@
+before
+error-type.lumo:3:15: runtime error: operator '+' needs two numbers or two strings, got number and string

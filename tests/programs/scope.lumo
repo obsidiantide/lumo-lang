@@ -1,0 +1,29 @@
+let x = "global";
+{
+  let x = "outer";
+  {
+    let x = "inner";
+    print(x);
+  }
+  print(x);
+}
+print(x);
+
+fn show_x() { return x; }
+{
+  let x = "shadow";
+  // Lexical scope: show_x sees the x where it was defined.
+  print(show_x());
+}
+
+let y = 1;
+{
+  y = 2;
+}
+print(y);
+
+// A local may shadow a builtin.
+{
+  let print = fn(v) { return v; };
+}
+print("print still works");

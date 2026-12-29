@@ -1,0 +1,4 @@
+let total = 0;
+print("before");
+total = total + "1";
+print("after");

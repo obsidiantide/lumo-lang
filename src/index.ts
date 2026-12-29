@@ -1,9 +1,13 @@
 export type * from "./ast.js";
 export { LumoError } from "./errors.js";
 export type { ErrorKind } from "./errors.js";
+export { DEFAULT_MAX_CALL_DEPTH, Interpreter, interpret } from "./interpreter.js";
+export type { RunOptions } from "./interpreter.js";
 export { tokenize } from "./lexer.js";
 export { parse, parseExpression } from "./parser.js";
 export { Source } from "./source.js";
 export type { Position, Span } from "./source.js";
 export { KEYWORDS } from "./token.js";
 export type { Keyword, Punctuator, Token, TokenKind } from "./token.js";
+export { Closure, NativeFunction, isTruthy, show, typeName } from "./value.js";
+export type { Value } from "./value.js";

@@ -1,0 +1,2 @@
+3
+error-arity.lumo:3:7: runtime error: 'add' expects 2 arguments, got 1

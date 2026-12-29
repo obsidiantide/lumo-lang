@@ -32,19 +32,25 @@ print(fib(20));
 6765
 ```
 
-Status: early. The project is built in the order listed in
-[ROADMAP.md](ROADMAP.md); this README describes the language as it is meant to
-be at v0.1 and says what is not there yet.
+Status: the lexer, parser and the tree-walking interpreter work, so programs
+like the one above run today. The bytecode VM, the standard library and the
+playground come next, in the order listed in [ROADMAP.md](ROADMAP.md). Where
+this README describes something that is not there yet, it says so.
 
 ## Quick start
 
-Requires Node 20 or newer.
+Requires Node 20.19 or newer.
 
 ```sh
 npm install
-npm run check   # typecheck, lint and tests
-npm run build   # compiles src/ to dist/
+npm run check                          # typecheck, lint and tests
+npm run build                          # compiles src/ to dist/
+node dist/bin.js tests/programs/fib.lumo
 ```
+
+The `lumo` command (`dist/bin.js`) runs one file. It exits with 0 on
+success, 1 when the program has a syntax or runtime error, and 2 for usage
+problems. Output written before a runtime error is kept.
 
 ## Language tour
 
@@ -54,7 +60,8 @@ Lumo has numbers (64-bit floats, written `42`, `3.5`), strings in double
 quotes with `\n`, `\t`, `\r`, `\"` and `\\` escapes (a string cannot span
 lines), the booleans `true` and
 `false`, `nil`, and functions. Arrays and maps arrive with the standard
-library.
+library; for now the only builtin is `print`, which writes its arguments
+separated by spaces and a newline.
 
 Only `false` and `nil` are falsy. `0` and `""` are true, so `if count { ... }`
 does not mean "if count is non-zero".
@@ -70,7 +77,10 @@ answer = 42;
 `let` declares a variable in the current block. Assigning to a name that was
 never declared is an error rather than a silent global, which catches typos
 early. Blocks (`{ ... }`) open a new scope, and an inner `let` shadows an
-outer one.
+outer one; declaring the same name twice in one scope is an error. Scoping is
+lexical: a function sees the variables of the place where it was written, not
+of its caller. Builtins sit in a scope above the program, so a program may
+define its own `print`.
 
 ### Operators
 
@@ -90,8 +100,11 @@ From lowest to highest precedence:
 
 `&&` and `||` short-circuit and return one of their operands, not a boolean.
 `+` adds two numbers or joins two strings; mixing the two is a runtime error,
-as is comparing values of different types with `<`. `==` never converts types:
-`1 == "1"` is `false`.
+as is comparing values of different types with `<` (strings compare by UTF-16
+code units). `==` never converts types: `1 == "1"` is `false`, and functions
+are equal only to themselves. `/` and `%` by zero are errors rather than
+`Infinity` or `NaN`; `%` takes the sign of the left operand, so `-7 % 3` is
+`-1`.
 
 ### Control flow
 
@@ -112,7 +125,8 @@ while i < 3 {
 ```
 
 Conditions need no parentheses, and braces are always required, so there is
-no dangling-else ambiguity.
+no dangling-else ambiguity. Each pass through a `while` body gets a fresh
+scope, so a closure created in the loop keeps that iteration's variables.
 
 ### Functions and closures
 
@@ -128,13 +142,24 @@ function. Functions are values: they can be stored, passed and returned, and
 they capture the variables they use by reference (the counter above shares
 `count` between calls). A function that ends without `return`, or with a bare
 `return;`, returns `nil`. Calling with the wrong number of arguments is an
-error.
+error, and so is nesting more than 200 calls (`stack overflow`), which keeps a
+runaway recursion from taking the host down with it.
 
-### Syntax errors
+### Errors
 
-Parsing stops at the first error and reports what it expected and what it
-found, at the exact token. For `let total = 1` with the semicolon missing on
-the first line of `main.lumo`:
+Errors carry the file, line and column of the exact token at fault: the
+operator for a type error, the name for an undefined variable, the call for
+a wrong argument count.
+
+```text
+$ node dist/bin.js tests/programs/error-type.lumo
+before
+tests/programs/error-type.lumo:3:15: runtime error: operator '+' needs two numbers or two strings, got number and string
+```
+
+Parsing stops at the first syntax error and reports what it expected and
+what it found. For `let total = 1` with the semicolon missing on the first
+line of `main.lumo`:
 
 ```text
 main.lumo:2:1: syntax error: expected ';' after variable declaration, found name 'print'
@@ -146,17 +171,65 @@ The full grammar is in [docs/grammar.md](docs/grammar.md).
 
 `//` starts a comment that runs to the end of the line.
 
+## How it works
+
+```text
+source text --tokenize--> tokens --parse--> AST --interpret--> output
+```
+
+- `Source` keeps the text and a table of line starts. Everything downstream
+  stores plain character offsets and asks `Source` for line and column only
+  when an error is printed.
+- The lexer scans the whole input up front into an array, so the parser can
+  look ahead freely (it needs one token of lookahead to tell `fn name` from
+  `fn (`).
+- The parser is a Pratt parser: one table of binding powers drives all binary
+  operators, so adding an operator is one table entry instead of one grammar
+  function per precedence level.
+- The interpreter walks the AST. Scopes are a chain of maps, closures hold a
+  reference to the scope they were created in, and `return` unwinds with a
+  thrown signal object.
+
+## Design decisions
+
+- **The interpreter is the reference, not the product.** It is written to be
+  obviously correct, not fast. The bytecode VM will have to produce the same
+  output on every program in `tests/programs/`, which is how its correctness
+  gets checked.
+- **Mandatory braces, optional parentheses.** `if x { ... }` cannot dangle an
+  `else`, and the parser needs no special case for it.
+- **No implicit globals, no implicit conversions.** Assigning an undeclared
+  name, `1 + "1"` and `1 / 0` are errors. Silent results like `"11"` or
+  `Infinity` are harder to debug in a small language with no type checker.
+- **Stop at the first syntax error.** Error recovery would add a lot of
+  parser code for little benefit on programs this size. Rejected for now, may
+  return with the playground.
+- **Errors are values of one class, `LumoError`, with a span.** Bugs in the
+  implementation stay ordinary exceptions, so a test can tell the two apart.
+
+## Limitations
+
+- Numbers are doubles only; there is no integer type.
+- No arrays, maps or string functions yet (planned with the standard
+  library), no `break`/`continue`, no modules.
+- The interpreter is slow: every variable access walks the scope chain by
+  name.
+
 ## Project layout
 
 ```text
-src/source.ts    source text and offset -> line/column mapping
-src/errors.ts    LumoError: syntax and runtime errors with a source span
-src/token.ts     token kinds and keywords
-src/lexer.ts     source text -> tokens with line/column positions
-src/ast.ts       AST node types
-src/parser.ts    Pratt parser: tokens -> AST
-docs/grammar.md  the grammar in EBNF
-tests/           Vitest suites
+src/source.ts       source text and offset -> line/column mapping
+src/errors.ts       LumoError: syntax and runtime errors with a source span
+src/token.ts        token kinds and keywords
+src/lexer.ts        source text -> tokens with line/column positions
+src/ast.ts          AST node types
+src/parser.ts       Pratt parser: tokens -> AST
+src/value.ts        runtime values: closures, native functions, printing
+src/interpreter.ts  tree-walking interpreter, the reference implementation
+src/cli.ts          the `lumo` command; src/bin.ts is its entry point
+docs/grammar.md     the grammar in EBNF
+tests/programs/     golden programs: NAME.lumo and its expected NAME.out
+tests/              Vitest suites
 ```
 
 ## License

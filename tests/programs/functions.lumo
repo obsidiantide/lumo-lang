@@ -1,0 +1,25 @@
+fn nothing() {}
+fn bare() { return; }
+print(nothing(), bare());
+
+fn is_even(n) {
+  if n == 0 { return true; }
+  return is_odd(n - 1);
+}
+fn is_odd(n) {
+  if n == 0 { return false; }
+  return is_even(n - 1);
+}
+print(is_even(10), is_odd(7));
+
+fn apply_n(f, n, x) {
+  while n > 0 {
+    x = f(x);
+    n = n - 1;
+  }
+  return x;
+}
+print(apply_n(fn(v) { return v * 2; }, 10, 1));
+
+print(fn(a, b) { return a - b; }(10, 3));
+print(nothing, print, fn() {});

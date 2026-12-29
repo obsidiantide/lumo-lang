@@ -1,0 +1,44 @@
+fn make_counter() {
+  let count = 0;
+  return fn() {
+    count = count + 1;
+    return count;
+  };
+}
+
+let a = make_counter();
+let b = make_counter();
+a();
+a();
+print(a(), b());
+
+// Two closures over the same variable see each other's writes.
+fn make_cell(value) {
+  let get = fn() { return value; };
+  let put = fn(v) { value = v; };
+  return fn(which) {
+    if which == "get" { return get; }
+    return put;
+  };
+}
+let cell = make_cell(1);
+cell("put")(42);
+print(cell("get")());
+
+fn compose(f, g) {
+  return fn(x) { return f(g(x)); };
+}
+let inc = fn(x) { return x + 1; };
+let double = fn(x) { return x * 2; };
+print(compose(inc, double)(5), compose(double, inc)(5));
+
+// Each loop iteration gets its own scope, so each closure keeps its own i.
+let first = nil;
+let second = nil;
+let n = 0;
+while n < 2 {
+  let i = n;
+  if n == 0 { first = fn() { return i; }; } else { second = fn() { return i; }; }
+  n = n + 1;
+}
+print(first(), second());
