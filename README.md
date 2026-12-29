@@ -130,6 +130,18 @@ they capture the variables they use by reference (the counter above shares
 `return;`, returns `nil`. Calling with the wrong number of arguments is an
 error.
 
+### Syntax errors
+
+Parsing stops at the first error and reports what it expected and what it
+found, at the exact token. For `let total = 1` with the semicolon missing on
+the first line of `main.lumo`:
+
+```text
+main.lumo:2:1: syntax error: expected ';' after variable declaration, found name 'print'
+```
+
+The full grammar is in [docs/grammar.md](docs/grammar.md).
+
 ### Comments
 
 `//` starts a comment that runs to the end of the line.
@@ -141,6 +153,9 @@ src/source.ts    source text and offset -> line/column mapping
 src/errors.ts    LumoError: syntax and runtime errors with a source span
 src/token.ts     token kinds and keywords
 src/lexer.ts     source text -> tokens with line/column positions
+src/ast.ts       AST node types
+src/parser.ts    Pratt parser: tokens -> AST
+docs/grammar.md  the grammar in EBNF
 tests/           Vitest suites
 ```
 
