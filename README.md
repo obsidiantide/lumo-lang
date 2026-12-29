@@ -47,11 +47,42 @@ npm install
 npm run check                          # typecheck, lint and tests
 npm run build                          # compiles src/ to dist/
 node dist/bin.js tests/programs/fib.lumo
+npm run bench                          # times both engines, see Performance
 ```
 
-The `lumo` command (`dist/bin.js`) runs one file. It exits with 0 on
+The `lumo` command (`dist/bin.js`) runs one file on the bytecode VM.
+`--interpret` runs it on the tree-walking interpreter instead, and `--disasm`
+prints the compiled bytecode without running anything. It exits with 0 on
 success, 1 when the program has a syntax or runtime error, and 2 for usage
 problems. Output written before a runtime error is kept.
+
+```text
+$ node dist/bin.js --disasm counter.lumo
+...
+== make_counter (arity 0) ==
+0000  Reserve        1
+0002  Const          0  0
+0004  DefineLocal    0
+0006  Closure        1  <fn> [count: local 0]
+0008  Return
+0009  Nil
+0010  Return
+
+== <fn> (arity 0) ==
+0000  GetUpvalue     0
+0002  Const          0  1
+0004  Binary         0  +
+0006  SetUpvalue     0
+0008  Pop
+0009  GetUpvalue     0
+0011  Return
+0012  Nil
+0013  Return
+```
+
+Each line is an offset, an instruction, its operand and what the operand
+refers to. The closure line says the inner function captures `count` from
+slot 0 of `make_counter`.
 
 ## Language tour
 
@@ -201,6 +232,25 @@ source --tokenize--> tokens --parse--> AST --interpret-----------------> output
   so Lumo recursion does not use the host's stack. The call depth limit is
   the same as the interpreter's, to keep the two engines in step.
 
+## Performance
+
+`npm run bench` on Node 22, best of 7 runs, parsing included:
+
+| Program                    | Interpreter | VM     | Speedup |
+|----------------------------|-------------|--------|---------|
+| fib(25)                    | 128 ms      | 45 ms  | 2.9x    |
+| 300k closure calls         | 177 ms      | 89 ms  | 2.0x    |
+| 1M loop iterations, locals | 217 ms      | 153 ms | 1.4x    |
+
+The VM wins most on calls, where the interpreter allocates a scope map per
+call and unwinds `return` with an exception. Arithmetic on two numbers takes
+a fast path in the VM; everything else goes through the same `binary`
+function the interpreter uses, so the two cannot drift apart. The benchmark
+runs the compiled build with plain Node rather than under Vitest: Vitest's
+module transform turns every imported constant, such as each `Op.*` in the
+VM's dispatch loop, into a property lookup, which made the VM look three
+times slower than the interpreter.
+
 ## Design decisions
 
 - **The interpreter is the reference, not the product.** It is written to be
@@ -256,6 +306,7 @@ docs/grammar.md     the grammar in EBNF
 tests/programs/     golden programs: NAME.lumo and its expected NAME.out,
                     checked on both engines
 tests/              Vitest suites
+bench/run.js        timing of both engines on the compiled build
 ```
 
 ## License

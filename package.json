@@ -20,7 +20,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run lint && npm test"
+    "check": "npm run typecheck && npm run lint && npm test",
+    "bench": "npm run build && node bench/run.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
