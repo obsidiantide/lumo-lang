@@ -226,6 +226,8 @@ src/ast.ts          AST node types
 src/parser.ts       Pratt parser: tokens -> AST
 src/value.ts        runtime values: closures, native functions, printing
 src/interpreter.ts  tree-walking interpreter, the reference implementation
+src/bytecode.ts     opcodes, compiled functions and the disassembler
+src/compiler.ts     AST -> bytecode, resolving names to slots, upvalues or globals
 src/cli.ts          the `lumo` command; src/bin.ts is its entry point
 docs/grammar.md     the grammar in EBNF
 tests/programs/     golden programs: NAME.lumo and its expected NAME.out

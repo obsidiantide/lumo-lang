@@ -1,4 +1,7 @@
 export type * from "./ast.js";
+export { BINARY_OPS, FunctionProto, Op, disassemble } from "./bytecode.js";
+export type { Capture, Constant } from "./bytecode.js";
+export { compile } from "./compiler.js";
 export { LumoError } from "./errors.js";
 export type { ErrorKind } from "./errors.js";
 export { DEFAULT_MAX_CALL_DEPTH, Interpreter, interpret } from "./interpreter.js";
