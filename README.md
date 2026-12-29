@@ -51,7 +51,8 @@ npm run build   # compiles src/ to dist/
 ### Values
 
 Lumo has numbers (64-bit floats, written `42`, `3.5`), strings in double
-quotes with `\n`, `\t`, `\"` and `\\` escapes, the booleans `true` and
+quotes with `\n`, `\t`, `\r`, `\"` and `\\` escapes (a string cannot span
+lines), the booleans `true` and
 `false`, `nil`, and functions. Arrays and maps arrive with the standard
 library.
 
@@ -137,6 +138,9 @@ error.
 
 ```text
 src/source.ts    source text and offset -> line/column mapping
+src/errors.ts    LumoError: syntax and runtime errors with a source span
+src/token.ts     token kinds and keywords
+src/lexer.ts     source text -> tokens with line/column positions
 tests/           Vitest suites
 ```
 
